@@ -5,9 +5,9 @@ CELE = $(addprefix bin/,$(PROGRAMY))
 
 all: $(CELE)
 
-bin/%: src/%.cpp include/definicje.h
-	@mkdir -p bin
-	$(CXX) $(CXXFLAGS) $< -o $@
+bin/%: src/%.cpp src/logger.cpp include/logger.h include/definicje.h
+	@mkdir -p bin logs
+	$(CXX) $(CXXFLAGS) $< src/logger.cpp -o $@
 
 clean:
 	rm -f $(CELE)
