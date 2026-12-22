@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <unistd.h>
+#include "logger.h"
 
 int main(int argc, char *argv[])
 {
@@ -8,6 +9,8 @@ int main(int argc, char *argv[])
         fprintf(stderr, "Uzycie: %s <numer>",argv[0]);
         return 1;
     }
-    printf("[pracownik techniczny %s] PID=%d rozpoczyna prace\n",argv[1],getpid());
+
+    log_init("pracownik techniczny");
+    log_zapis("rozpoczyna prace w muzeum");
     return 0;
 }

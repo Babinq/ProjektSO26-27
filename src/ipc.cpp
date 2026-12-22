@@ -70,7 +70,7 @@ static void zmien(int semid, int delta)
 }
 
 void sem_P(int semid) { zmien(semid, -1); }
-void sem_P(int semid) { zmien(semid, +1); }
+void sem_V(int semid) { zmien(semid, +1); }
 
 void sem_usun(int semid)
 {
