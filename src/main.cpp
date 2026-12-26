@@ -2,9 +2,18 @@
 #include <cstdlib>
 #include <unistd.h>
 #include <sys/wait.h>
+#include <csignal>
 #include "definicje.h"
 #include "ipc.h"
 
+
+// obsluga ctr + c
+static volatile sig_atomic_t przerwano = 0;
+
+static void obsluga_sigint(int)
+{
+    przerwano = 1;
+}
 
 static pid_t uruchom(const char* program, const char* arg)
 {
@@ -38,6 +47,14 @@ int main(int argc, char *argv[])
     }
 
     unlink("logs/raport_muzeum.log");
+
+    struct sigaction sa;
+    sa.sa_handler = obsluga_sigint;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    if (sigaction(SIGINT, &sa, NULL) == -1) 
+        blad("sigaction");
+
     int sem_limit = sem_utworz('L', N);
 
     uruchom("./bin/dyrektor","0");
@@ -54,6 +71,8 @@ int main(int argc, char *argv[])
     while(wait(NULL) > 0);
 
     sem_usun(sem_limit);
+    if (przerwano) printf("[main] przerwano (SIGINT), zasoby usuniete");
+
     printf("[main] koniec symulacji\n");
     return 0;
 
