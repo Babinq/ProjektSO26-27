@@ -4,6 +4,20 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cerrno>
+#include <sys/types.h>
+
+#define TYP_ZADANIE 1
+#define TYP_KONIEC 2
+
+struct Komunikat {
+    long mtype;
+    pid_t nadawca;
+    int wiek;
+    int obywatel_eog;
+    int ma_rezerwacje;
+    int cena;
+};
+
 
 inline void blad(const char* komunikat)
 {

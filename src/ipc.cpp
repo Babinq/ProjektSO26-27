@@ -3,8 +3,9 @@
 #include <cerrno>
 #include <sys/ipc.h>
 #include <sys/sem.h>
+#include <sys/msg.h>
 #include "ipc.h"
-
+#include "definicje.h"
 
 union semun {
     int val;
@@ -75,4 +76,60 @@ void sem_V(int semid) { zmien(semid, +1); }
 void sem_usun(int semid)
 {
     if(semctl(semid,0,IPC_RMID)==-1) perror("semctl IPC_RMID");
+}
+
+int kol_utworz(char id)
+{
+    int msgid = msgget(klucz(id), IPC_CREAT | IPC_EXCL | 0600 );
+    if (msgid == -1) 
+    { 
+        perror("msgget (utworz)"); 
+        exit(EXIT_FAILURE);
+    }
+    return msgid;
+}
+
+
+int kol_pobierz(char id)
+{
+     int msgid = msgget(klucz(id), 0);
+    if (msgid == -1) 
+    { 
+        perror("msgget (pobierz)"); 
+        exit(EXIT_FAILURE);
+    }
+    return msgid;
+}
+
+
+void kol_wyslij(int msgid, const Komunikat *k)
+{
+    while(msgsnd(msgid, k, sizeof(Komunikat)- sizeof(long),0) == -1)
+    {
+        if(errno != EINTR) 
+        {
+            perror("msgsnd");
+            exit(EXIT_FAILURE);
+        }
+    }
+}
+
+
+void kol_odbierz(int msgid, Komunikat *k, long typ)
+{
+     while(msgrcv(msgid, k, sizeof(Komunikat)- sizeof(long), typ, 0) == -1)
+    {
+        if(errno != EINTR) 
+        {
+            perror("msgrcv");
+            exit(EXIT_FAILURE);
+        }
+    }
+}
+
+
+void kol_usun(int msgid)
+{
+    if (msgctl(msgid, IPC_RMID, NULL) == -1)
+        perror("msgctl IPC_RMID");
 }
