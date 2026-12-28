@@ -7,7 +7,7 @@
 #include "ipc.h"
 
 
-// obsluga ctr + c
+
 static volatile sig_atomic_t przerwano = 0;
 
 static void obsluga_sigint(int)
@@ -56,21 +56,36 @@ int main(int argc, char *argv[])
         blad("sigaction");
 
     int sem_limit = sem_utworz('L', N);
+    int msgid = kol_utworz('K');
 
-    uruchom("./bin/dyrektor","0");
-    uruchom("./bin/kasjer","0");
-    uruchom("./bin/pracownik_tech","0");
-    
-    for (int i=1; i<=liczba; i++)
+    uruchom("./bin/dyrektor", "0");
+    uruchom("./bin/kasjer", "0");
+    uruchom("./bin/pracownik_tech", "0");
+
+    pid_t zwiedzajacy[200];
+    for (int i = 0; i < liczba; i++)
     {
-        char numer[10];
-        snprintf(numer,sizeof(numer),"%d",i);
-        uruchom("./bin/zwiedzajacy",numer);
+        char numer[16];
+        snprintf(numer, sizeof(numer), "%d", i + 1);
+        zwiedzajacy[i] = uruchom("./bin/zwiedzajacy", numer);
     }
-   
-    while(wait(NULL) > 0);
+
+    for (int i = 0; i < liczba; i++)
+    {
+        if (przerwano) break;                 
+        waitpid(zwiedzajacy[i], NULL, 0);     
+    }
+
+    Komunikat koniec;
+    koniec.mtype = TYP_KONIEC;
+    koniec.nadawca = getpid();
+    koniec.wiek = koniec.obywatel_eog = koniec.ma_rezerwacje = koniec.cena = 0;
+    kol_wyslij(msgid, &koniec);
+
+    while (wait(NULL) > 0);
 
     sem_usun(sem_limit);
+    kol_usun(msgid);
     if (przerwano) printf("[main] przerwano (SIGINT), zasoby usuniete");
 
     printf("[main] koniec symulacji\n");

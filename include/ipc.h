@@ -2,6 +2,7 @@
 #define IPC_H
 
 #include <sys/types.h>
+#include "definicje.h"
 
 #pragma region obsluga semaforow
 int sem_utworz(char id, int wartosc);
