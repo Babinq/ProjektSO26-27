@@ -4,6 +4,7 @@
 #include <sys/ipc.h>
 #include <sys/sem.h>
 #include <sys/msg.h>
+#include <sys/shm.h>
 #include "ipc.h"
 #include "definicje.h"
 
@@ -132,4 +133,48 @@ void kol_usun(int msgid)
 {
     if (msgctl(msgid, IPC_RMID, NULL) == -1)
         perror("msgctl IPC_RMID");
+}
+
+
+int shm_utworz(char id, size_t rozmiar)
+{
+    int shmid = shmget(klucz(id), rozmiar, IPC_CREAT | IPC_EXCL | 0600);
+    if (shmid == -1)
+    {
+        perror("shmget (utworz)");
+        exit(EXIT_FAILURE);
+    }
+    return shmid;
+}
+
+int shm_pobierz(char id, size_t rozmiar)
+{
+    int shmid = shmget(klucz(id), rozmiar, 0);
+    if (shmid == -1)
+    {
+        perror("shmget (pobierz)");
+        exit(EXIT_FAILURE);
+    }
+    return shmid;
+}
+
+void *shm_dolacz(int shmid)
+{
+    void *adres = shmat(shmid,NULL,0);
+    if (adres == (void*)-1)
+    {
+        perror("shmat");
+        exit(EXIT_FAILURE);
+    }
+    return adres;
+}
+
+void shm_odlacz(void *adres)
+{
+    if (shmdt(adres) == -1) perror("shmdt");
+}
+
+void shm_usun(int shmid)
+{
+    if (shmctl(shmid, IPC_RMID, NULL) == -1) perror("shmctl IPC_RMID");
 }

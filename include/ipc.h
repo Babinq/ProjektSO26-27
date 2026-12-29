@@ -2,6 +2,7 @@
 #define IPC_H
 
 #include <sys/types.h>
+#include <cstddef>
 #include "definicje.h"
 
 #pragma region obsluga semaforow
@@ -24,5 +25,11 @@ void kol_odbierz(int msgid, Komunikat *k, long typ);
 
 void kol_usun(int msgid);
 #pragma endregion
+
+int shm_utworz(char id, size_t rozmiar);
+int shm_pobierz(char id, size_t rozmiar);
+void *shm_dolacz(int shmid);
+void shm_odlacz(void *adres);
+void shm_usun(int shmid);
 
 #endif

@@ -19,6 +19,12 @@ struct Komunikat {
 };
 
 
+struct StanMuzeum{
+    int w_srodku;
+    int max_w_srodku;
+    int sprzedane_bilety;
+};
+
 inline void blad(const char* komunikat)
 {
     perror(komunikat);
