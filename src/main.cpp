@@ -56,7 +56,17 @@ int main(int argc, char *argv[])
         blad("sigaction");
 
     int sem_limit = sem_utworz('L', N);
+
+    int sem_mutex = sem_utworz('M', 1);
+    int shmid = shm_utworz('S', sizeof(StanMuzeum));
+
+    StanMuzeum *stan = (StanMuzeum *)shm_dolacz(shmid);
+    stan->w_srodku = 0;
+    stan->max_w_srodku = 0;
+    stan->sprzedane_bilety = 0;
+    
     int msgid = kol_utworz('K');
+
 
     uruchom("./bin/dyrektor", "0");
     uruchom("./bin/kasjer", "0");
@@ -84,6 +94,14 @@ int main(int argc, char *argv[])
 
     while (wait(NULL) > 0);
 
+    printf("[main] max w muzeum: %d (limit N = %d), sprzedanych biletow: %d, w srodku na koncu: %d\n",
+        stan->max_w_srodku, N, stan->sprzedane_bilety, stan->w_srodku);
+    if (stan->max_w_srodku > N)
+        printf("[main] BLAD: przekroczono limit N!\n");
+
+    shm_odlacz(stan);
+    shm_usun(shmid);
+    sem_usun(sem_mutex);
     sem_usun(sem_limit);
     kol_usun(msgid);
     if (przerwano) printf("[main] przerwano (SIGINT), zasoby usuniete");

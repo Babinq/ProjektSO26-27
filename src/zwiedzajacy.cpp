@@ -21,6 +21,10 @@ int main(int argc, char *argv[])
 
     int msgid = kol_pobierz('K');
 
+    int sem_mutex = sem_pobierz('M');
+    int shmid = shm_pobierz('S', sizeof(StanMuzeum));
+    StanMuzeum *stan = (StanMuzeum *)shm_dolacz(shmid);
+
     Komunikat zad;
     zad.mtype = TYP_ZADANIE;
     zad.nadawca = getpid();
@@ -46,12 +50,27 @@ int main(int argc, char *argv[])
 
     log_zapis("czeka na wesjcie");
     sem_P(sem_limit);
-    log_zapis("Wszedl do muzeum");
+
+    sem_P(sem_mutex);
+    stan->w_srodku++;
+    if (stan->w_srodku > stan->max_w_srodku)
+        stan->max_w_srodku = stan->w_srodku;
+    int teraz = stan->w_srodku;
+    sem_V(sem_mutex);
+
+    log_zapis("wszedl do muzeum (w srodku: %d)", teraz);
 
     sleep(1 + rand() % 3);
 
-    log_zapis("Wychodzi z muzemu");
+    sem_P(sem_mutex);
+    stan->w_srodku--;
+    int zostalo = stan->w_srodku;
+    sem_V(sem_mutex);
+
+    log_zapis("wychodzi z muzeum (w srodku: %d)", zostalo);
     sem_V(sem_limit);
+
+    shm_odlacz(stan);
 
     return 0;
 }
