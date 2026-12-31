@@ -32,8 +32,11 @@ int main(int argc, char *argv[])
     zad.obywatel_eog = (rand() % 100) < 90;       
     zad.ma_rezerwacje = rand() % 2;               
     zad.cena = 0;
+    zad.numer = atoi(argv[1]);
+    zad.plec = rand() % 2;
+    zad.stanowisko = -1;
 
-    log_zapis("wiek %d, idzie do kasy", zad.wiek);
+    log_zapis("wiek %d, plec %c, idzie do kasy", zad.wiek, zad.plec == KOBIETA ? 'K' : 'M');
     kol_wyslij(msgid, &zad);
 
     Komunikat odp;
@@ -42,13 +45,30 @@ int main(int argc, char *argv[])
     if (odp.cena < 0)
     {
         log_zapis("odmowa wstepu (brak rezerwacji darmowego biletu)");
+        shm_odlacz(stan);
         return 0;
     }
     log_zapis("kupil bilet, cena %d zl", odp.cena);
-    
+
+    int kol_kontrola = kol_pobierz('C');
+
+    zad.mtype = TYP_ZGLOSZENIE;
+    log_zapis("ustawia sie w kolejce do kontroli");
+    kol_wyslij(kol_kontrola, &zad);
+
+    Komunikat przydzial;
+    kol_odbierz(kol_kontrola, &przydzial, getpid());
+    log_zapis("kontrola na stanowisku %d", przydzial.stanowisko + 1);
+
+    sleep(1 + rand() % 2);
+
+    zad.mtype = TYP_PO_KONTROLI;
+    zad.stanowisko = przydzial.stanowisko;
+    kol_wyslij(kol_kontrola, &zad);
+
     int sem_limit = sem_pobierz('L');
 
-    log_zapis("czeka na wesjcie");
+    log_zapis("czeka na wejscie");
     sem_P(sem_limit);
 
     sem_P(sem_mutex);

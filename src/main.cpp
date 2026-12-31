@@ -35,12 +35,12 @@ int main(int argc, char *argv[])
 {
     if (argc != 3)
     {
-        fprintf(stderr, "Uzycie: %s <liczba_zwiedzajacych>\n",argv[0]);
+        fprintf(stderr, "Uzycie: %s <liczba_zwiedzajacych> <N>\n",argv[0]);
         return 1;
     }
     int liczba = atoi(argv[1]);
     int N = atoi(argv[2]);
-    if(liczba < 1 || liczba > 200 || N < 1 || N > 100)
+    if(liczba < 1 || liczba > MAKS_ZWIEDZAJACYCH || N < 1 || N > 100)
     {
         fprintf(stderr, "Liczba zwiedzajacych musi byc w zakresie 1-200, N 1-100\n");
         return 1;
@@ -66,13 +66,13 @@ int main(int argc, char *argv[])
     stan->sprzedane_bilety = 0;
     
     int msgid = kol_utworz('K');
-
+    int kol_kontrola = kol_utworz('C');
 
     uruchom("./bin/dyrektor", "0");
     uruchom("./bin/kasjer", "0");
     uruchom("./bin/pracownik_tech", "0");
 
-    pid_t zwiedzajacy[200];
+    pid_t zwiedzajacy[MAKS_ZWIEDZAJACYCH];
     for (int i = 0; i < liczba; i++)
     {
         char numer[16];
@@ -86,11 +86,14 @@ int main(int argc, char *argv[])
         waitpid(zwiedzajacy[i], NULL, 0);     
     }
 
-    Komunikat koniec;
-    koniec.mtype = TYP_KONIEC;
+    Komunikat koniec = {};
     koniec.nadawca = getpid();
-    koniec.wiek = koniec.obywatel_eog = koniec.ma_rezerwacje = koniec.cena = 0;
+
+    koniec.mtype = TYP_KONIEC;
     kol_wyslij(msgid, &koniec);
+
+    koniec.mtype = TYP_KONIEC_KONTROLI;
+    kol_wyslij(kol_kontrola, &koniec);
 
     while (wait(NULL) > 0);
 
@@ -104,7 +107,8 @@ int main(int argc, char *argv[])
     sem_usun(sem_mutex);
     sem_usun(sem_limit);
     kol_usun(msgid);
-    if (przerwano) printf("[main] przerwano (SIGINT), zasoby usuniete");
+    kol_usun(kol_kontrola);
+    if (przerwano) printf("[main] przerwano (SIGINT), zasoby usuniete\n");
 
     printf("[main] koniec symulacji\n");
     return 0;
