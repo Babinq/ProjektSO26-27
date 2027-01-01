@@ -63,6 +63,32 @@ static int znajdz_stanowisko(const Oczekujacy *o)
     return puste;
 }
 
+// Sprawdza czy wymiary bagazu spelniaja normy (maks 55x35x20 cm)
+// k - zgloszenie od zwiedzajacego z rozmiarami bagazu
+// Zwraca true, gdy choc jeden z wymiarow jest za duzy
+static bool bagaz_za_duzy(const Komunikat *k)
+{
+    return k->bagaz_dl > MAKS_BAGAZ_DL
+        || k->bagaz_szer > MAKS_BAGAZ_SZER
+        || k->bagaz_wys > MAKS_BAGAZ_WYS;
+}
+
+// Odmawia wejscie zwiedzajacemu z zbyt duzym bagazem
+// i wysyla wiadomosc do zwiedzajacego ktory nastepnie udaje sie do kasy po zwrot
+// msgid - identyfikator kolejki komunikatow
+// k - zgloszenie zwiedzajacego, ktorego bagaz jest za duzy
+static void odmow_wejscia(int msgid, const Komunikat *k)
+{
+    log_zapis("odmowa: zwiedzajacy %d bagaz %dx%dx%d",
+        k->numer,k->bagaz_dl,k->bagaz_szer,k->bagaz_wys);
+    
+        Komunikat odp = {};
+        odp.mtype = k->nadawca;
+        // -1 oznacza odmowe
+        odp.stanowisko = -1;
+        kol_wyslij(msgid, &odp);
+}
+
 // Dodaje osobe do kolejki
 // k - Komunikat o zgloszeniu do dodania do kolejki
 static void dodaj_do_kolejki(const Komunikat *k)
@@ -168,7 +194,14 @@ int main()
         kol_odbierz(msgid, &k, -TYP_KONIEC_KONTROLI);
         if(k.mtype == TYP_KONIEC_KONTROLI) break;
         
-        if (k.mtype == TYP_ZGLOSZENIE) dodaj_do_kolejki(&k);
+        if (k.mtype == TYP_ZGLOSZENIE) 
+        {
+            if(bagaz_za_duzy(&k))
+                odmow_wejscia(msgid,&k);
+            else
+                dodaj_do_kolejki(&k);
+        }
+
         if (k.mtype == TYP_PO_KONTROLI) zwolnij_stanowisko(&k);
         
         // Jedna wiadomosc moze pozwolic wejsc kilku osobom,

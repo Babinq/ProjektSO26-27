@@ -64,6 +64,8 @@ int main(int argc, char *argv[])
     stan->w_srodku = 0;
     stan->max_w_srodku = 0;
     stan->sprzedane_bilety = 0;
+    stan->zwrocone_bilety = 0;
+    stan->weszlo_razem = 0;
     
     int msgid = kol_utworz('K');
     int kol_kontrola = kol_utworz('C');
@@ -99,6 +101,8 @@ int main(int argc, char *argv[])
 
     printf("[main] max w muzeum: %d (limit N = %d), sprzedanych biletow: %d, w srodku na koncu: %d\n",
         stan->max_w_srodku, N, stan->sprzedane_bilety, stan->w_srodku);
+    printf("[main] zwroconych biletow: %d, weszlo razem: %d\n",
+        stan->zwrocone_bilety, stan->weszlo_razem);
     if (stan->max_w_srodku > N)
         printf("[main] BLAD: przekroczono limit N!\n");
 

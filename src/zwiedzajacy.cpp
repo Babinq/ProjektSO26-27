@@ -5,6 +5,24 @@
 #include "ipc.h"
 #include "definicje.h"
 
+// Losuje wymiary bagazu zwiedzajacego 15% zwiedzajacych ma zbyt duzy bagaz
+// k - komunikat zwiedzajacego, w ktorym zapisujemy wymiary bagazu
+static void losuj_bagaz(Komunikat *k)
+{
+    if (rand() % 100 < PROCENT_DUZY_BAGAZ)
+    {
+        k->bagaz_dl = MAKS_BAGAZ_DL + 1 + rand() % 25;
+        k->bagaz_szer = MAKS_BAGAZ_SZER + 1 + rand() % 15;
+        k->bagaz_wys = MAKS_BAGAZ_WYS + 1 + rand() % 15;
+    }
+    else
+    {
+        k->bagaz_dl = 1 + rand() % MAKS_BAGAZ_DL;
+        k->bagaz_szer = 1 + rand() % MAKS_BAGAZ_SZER;
+        k->bagaz_wys = 1 + rand() % MAKS_BAGAZ_WYS;
+    }
+}
+
 int main(int argc, char *argv[])
 {
     if (argc < 2)
@@ -35,6 +53,7 @@ int main(int argc, char *argv[])
     zad.numer = atoi(argv[1]);
     zad.plec = rand() % 2;
     zad.stanowisko = -1;
+    losuj_bagaz(&zad);
 
     log_zapis("wiek %d, plec %c, idzie do kasy", zad.wiek, zad.plec == KOBIETA ? 'K' : 'M');
     kol_wyslij(msgid, &zad);
@@ -58,6 +77,22 @@ int main(int argc, char *argv[])
 
     Komunikat przydzial;
     kol_odbierz(kol_kontrola, &przydzial, getpid());
+
+    // stanowisko=-1 to odmowa dostepu z powodu bagazu
+    if (przydzial.stanowisko == -1)
+    {
+        log_zapis("za duzy bagaz %dx%dx%dx, wraca do kasy po zwrot",
+            zad.bagaz_dl, zad.bagaz_szer, zad.bagaz_wys);
+
+        zad.mtype = TYP_ZWROT;
+        kol_wyslij(msgid, &zad);
+        kol_odbierz(msgid, &odp, getpid());
+
+        log_zapis("odzyskal %d zl i odchodzi", odp.cena);
+        shm_odlacz(stan);
+        return 0;
+    }
+
     log_zapis("kontrola na stanowisku %d", przydzial.stanowisko + 1);
 
     sleep(1 + rand() % 2);
@@ -73,6 +108,7 @@ int main(int argc, char *argv[])
 
     sem_P(sem_mutex);
     stan->w_srodku++;
+    stan->weszlo_razem++;
     if (stan->w_srodku > stan->max_w_srodku)
         stan->max_w_srodku = stan->w_srodku;
     int teraz = stan->w_srodku;
